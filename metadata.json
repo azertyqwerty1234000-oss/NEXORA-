@@ -1,0 +1,6 @@
+{
+  "name": "Nexora",
+  "description": "Le cinéma, sans limites — Application Android de streaming vidéo cinématographique avec lecteur Media3 intégré, catalogue d'œuvres libres de droits, recherche multi-critères et profil synchronisé.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Nexora</string>
+    <string name="brand_name">NEXORA</string>
+    <string name="brand_slogan">Le cinéma, sans limites</string>
+    <string name="nav_home">Accueil</string>
+    <string name="nav_search">Recherche</string>
+    <string name="nav_library">Ma liste</string>
+    <string name="nav_profile">Profil</string>
+    <string name="sign_in_google">Continuer avec Google</string>
+    <string name="sign_out">Se déconnecter</string>
+    <string name="watch_now">Regarder</string>
+    <string name="resume_watching">Reprendre</string>
+    <string name="details_label">Fiche</string>
+    <string name="favorites_label">Favoris</string>
+    <string name="history_label">Historique</string>
+    <string name="search_placeholder">Rechercher un titre, un genre…</string>
+    <string name="retry">Réessayer</string>
+</resources>

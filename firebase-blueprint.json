@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and streaming preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name (1 to 80 characters)."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address stored privately under owner-only path."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar URL (max 500 characters)."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["fr", "en", "all"],
+          "description": "Preferred catalog & subtitle language."
+        },
+        "preferredQuality": {
+          "type": "string",
+          "enum": ["auto", "high", "medium", "low_data"],
+          "description": "Preferred video streaming quality preset."
+        },
+        "subtitlesDefault": {
+          "type": "boolean",
+          "description": "Whether subtitles should be enabled by default when available."
+        },
+        "autoplayNext": {
+          "type": "boolean",
+          "description": "Whether the next episode starts automatically."
+        },
+        "dataSaverMode": {
+          "type": "boolean",
+          "description": "Low-bandwidth optimization toggle for slow mobile networks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "preferredQuality",
+        "subtitlesDefault",
+        "autoplayNext",
+        "dataSaverMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FavoriteMedia": {
+      "title": "FavoriteMedia",
+      "description": "A movie or series bookmarked in the user's favorites list.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the media item (1 to 120 characters)."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "series"],
+          "description": "Catalog type (movie or series)."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Primary genre label (1 to 40 characters)."
+        },
+        "releaseYear": {
+          "type": "integer",
+          "description": "Release year of the work."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Bookmark creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "mediaType",
+        "genre",
+        "releaseYear",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchProgress": {
+      "title": "WatchProgress",
+      "description": "Watch history and playback resume position for a video item.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the watched video (1 to 120 characters)."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "series"],
+          "description": "Catalog type (movie or series)."
+        },
+        "positionMs": {
+          "type": "integer",
+          "description": "Playback resume position in milliseconds."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Total video duration in milliseconds."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "True when playback reached the end of the video."
+        },
+        "lastWatchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last playback timestamp written with FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "First watch timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "mediaType",
+        "positionMs",
+        "durationMs",
+        "completed",
+        "lastWatchedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and streaming preferences."
+    },
+    "/users/{userId}/favorites/{mediaId}": {
+      "schema": { "$ref": "#/entities/FavoriteMedia" },
+      "description": "User's favorite movies and series."
+    },
+    "/users/{userId}/watchProgress/{mediaId}": {
+      "schema": { "$ref": "#/entities/WatchProgress" },
+      "description": "User's watch history and resume playback positions."
+    }
+  }
+}

@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.preferredLanguage in ['fr', 'en', 'all'] &&
+             data.preferredQuality in ['auto', 'high', 'medium', 'low_data'] &&
+             data.subtitlesDefault is bool &&
+             data.autoplayNext is bool &&
+             data.dataSaverMode is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidFavoriteMedia(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.mediaType in ['movie', 'series'] &&
+             data.genre is string &&
+             data.genre.size() >= 1 && data.genre.size() <= 40 &&
+             data.releaseYear is int &&
+             data.releaseYear >= 1890 && data.releaseYear <= 2100 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidWatchProgress(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.mediaType in ['movie', 'series'] &&
+             data.positionMs is int &&
+             data.positionMs >= 0 &&
+             data.durationMs is int &&
+             data.durationMs >= 0 &&
+             data.completed is bool &&
+             data.lastWatchedAt is timestamp &&
+             data.lastWatchedAt <= request.time &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredLanguage', 'preferredQuality',
+                         'subtitlesDefault', 'autoplayNext', 'dataSaverMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'preferredLanguage',
+                         'preferredQuality', 'subtitlesDefault', 'autoplayNext', 'dataSaverMode',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'photoUrl', 'preferredLanguage',
+                         'preferredQuality', 'subtitlesDefault', 'autoplayNext',
+                         'dataSaverMode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /favorites/{mediaId} {
+        allow get: if isOwner(userId) && isValidId(mediaId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(mediaId) &&
+                         isValidFavoriteMedia(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().createdAt <= request.time &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'mediaType', 'genre', 'releaseYear', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'mediaType', 'genre', 'releaseYear', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(mediaId) &&
+                         isValidFavoriteMedia(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'mediaType', 'genre', 'releaseYear', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(mediaId);
+      }
+
+      match /watchProgress/{mediaId} {
+        allow get: if isOwner(userId) && isValidId(mediaId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(mediaId) &&
+                         isValidWatchProgress(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().createdAt <= request.time &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'mediaType', 'positionMs', 'durationMs',
+                           'completed', 'lastWatchedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'mediaType', 'positionMs', 'durationMs',
+                           'completed', 'lastWatchedAt', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(mediaId) &&
+                         isValidWatchProgress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'mediaType', 'positionMs', 'durationMs',
+                           'completed', 'lastWatchedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(mediaId);
+      }
+    }
+  }
+}
